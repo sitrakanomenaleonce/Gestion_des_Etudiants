@@ -1,3 +1,4 @@
+
 package model;
 
 public class Etudiant {
@@ -13,32 +14,39 @@ public class Etudiant {
 
     // Constructeur sans id (INSERT)
     public Etudiant(String nom, String prenom, String filiere, int age) throws EtudiantExeption {
-        this.nom = nom;
-        this.prenom = prenom;
-        this.filiere = filiere;
+        setNom(nom);                               //this.nom = nom;
+        setPrenom(prenom);                         //this.prenom = prenom;
+        setFiliere(filiere);                                          //this.filiere = filiere;
         setAge(age);   // validation via le setter
     }
 
-    // Constructeur complet (SELECT / UPDATE)
+    // Constructeur complet (SELECT / UPDATE)       //qui touche sur constructeur sans id touche le constructeur avec id avec this()
     public Etudiant(int id, String nom, String prenom, String filiere, int age) throws EtudiantExeption {
+        this(nom,prenom,filiere,age);
+        //en utilisant this() au lieu de 4 setteurs
+        // setNom(nom)//this.nom = nom;
+        //setPrenom(prenom)//this.prenom = prenom;
+        //setFiliere(nom)//this.filiere = filiere;
+    	//setAge(age);   // validation via le setter
+        //puis ajout id
         this.id = id;
-        this.nom = nom;
-        this.prenom = prenom;
-        this.filiere = filiere;
-        setAge(age);   // validation via le setter
+        
     }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
     public String getNom() { return nom; }
-    public void setNom(String nom) { this.nom = nom; }
+    public void setNom(String nom) throws EtudiantExeption 
+    { this.nom = verifierTexte(nom,"Le nom"); }
 
     public String getPrenom() { return prenom; }
-    public void setPrenom(String prenom) { this.prenom = prenom; }
+    public void setPrenom(String prenom) throws EtudiantExeption
+    { this.prenom = verifierTexte(prenom,"Le Prénom"); }
 
     public String getFiliere() { return filiere; }
-    public void setFiliere(String filiere) { this.filiere = filiere; }
+    public void setFiliere(String filiere) throws EtudiantExeption
+    { this.filiere = verifierTexte(filiere,"La filière"); }
 
     public int getAge() { return age; }
 
@@ -49,6 +57,21 @@ public class Etudiant {
             throw new EtudiantExeption("L'âge ne peut pas être négatif inserer nouveau s'il vous plait ");
         }
         this.age = age;
+    }
+    
+    
+    // Vérifie qu'un texte n'est ni null ni vide, et le nettoie
+    private static String verifierTexte(String valeur, String champ) throws EtudiantExeption {
+        if (valeur == null || valeur.trim().isEmpty()) {
+            throw new EtudiantExeption(champ + " est obligatoire !");
+        }
+        return valeur.trim();
+    }
+    
+    @Override
+    public String toString() {
+        return "Etudiant [id=" + id + ", nom=" + nom + ", prenom=" + prenom
+                + ", filiere=" + filiere + ", age=" + age + "]";
     }
 }
 
