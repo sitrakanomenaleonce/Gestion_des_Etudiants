@@ -43,7 +43,7 @@ public class NoteEtudiant {
 	
 	public static String verifierTexte(String chaine,String champ) throws EtudiantExeption {
 		if (chaine == null || chaine.trim().isEmpty()) {
-			throw new EtudiantExeption (champ + "a remplir obligatoirement!");
+			throw new EtudiantExeption (champ + "a remplir obligatoire!");
 		}
 		
 		return chaine.trim();
