@@ -91,5 +91,22 @@ public List<NoteEtudiant> listerEtudiantsPourMatiere(int idMatiere,String sessio
 	return liste;
 }
 
+//inserer une nouvelle note (ou mis a jour du note)
+
+public void enregistrerNote(int idEtudiant,int idMatiere,double valeur, String session) throws SQLException {
+	
+	String sql ="INSERT INTO notes (id_etudiant,id_matiere,valeur,session) VALUE (?,?,?,?)"+
+	             "ON DUPLICATE KEY UPDATE valeur = ? ";
+	
+	try (Connection conn = getConnection() ; PreparedStatement ps = conn.prepareStatement(sql)){
+		ps.setInt(1, idEtudiant);
+		ps.setInt(2, idMatiere);
+		ps.setDouble(3,valeur);
+		ps.setString(4, session);
+		ps.setDouble(5,valeur);
+		
+		ps.executeUpdate();
+	}
+}
 
 }
