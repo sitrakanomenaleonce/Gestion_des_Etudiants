@@ -27,6 +27,36 @@ public class NoteDAO {
 		}
 		return DriverManager.getConnection(URL,USER,PASSWORD);
 	}
-	
-	
+
+
+
+//Lister les matieres du prof connecté
+
+public List<Matiere> listerMatiereParProf (int idProf ) throws SQLException ,MatiereException {
+	  List<Matiere> liste = new ArrayList<>();
+	  
+	  String sql = "SELECT m.id ,m.nom , m.coeffificient, m.semestre,m.id_parcours,p.libelle" +
+	               "FROM matieres m JOIN parcours p ON m.id_parcours = p.id" +
+			       "WHERE m.id_prof = ? ORDER BY m.semestre,m.nom";
+	  
+	  try(Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)){
+		  ps.setInt(1,  idProf);
+		  
+		  try(ResultSet rs = ps.executeQuery()){
+			  while(rs.next()) {
+				  liste.add(new Matiere(
+						  rs.getInt("id"),
+						  rs.getString("nom"),
+						  rs.getInt("coefficient"),
+						  rs.getInt("semestre"),
+						  rs.getInt("id_parcours"),
+						  rs.getString("libelle")
+						  ));
+			  }
+		  }
+	  }
+	  return liste ;
+}
+
+
 }
