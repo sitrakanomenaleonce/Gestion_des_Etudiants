@@ -58,7 +58,38 @@ public List<Matiere> listerMatiereParProf (int idProf ) throws SQLException ,Mat
 	  return liste ;
 }
 
+//Lister les etudiants du parcours d une matiere avec leur note 
 
+public List<NoteEtudiant> listerEtudiantsPourMatiere(int idMatiere,String session) throws SQLException ,EtudiantExeption {
+	  List<NoteEtudiant> liste = new ArrayList<>();
+	  
+	  String sql = "SELECT e.id,e.nom,e.prenom,n.valeur" +
+	               "FROM etudiants e" +
+			       "JOIN matieres m ON e.id_parcours = m.id_parcours" +
+	               "LEFT JOIN notes n ON n.id_etudiant = e.id AND n.id_matiere = m.id AND n.session= ?"+
+			       "WHERE m.id = ? ORDER BY e.nom ,e.prenom";
+	  
+	  try(Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)){
+		  ps.setString(1, session);
+		  ps.setInt(2, idMatiere);
+		  
+		  try(ResultSet rs = ps.executeQuery()){
+			  while(rs.next()) {
+				  Object valObj = rs.getObject("valeur");
+				  Double valeur =(valObj != null) ? ((Number) valObj).doubleValue() : null ;
+				  
+				  liste.add(new NoteEtudiant(
+						  rs.getInt("id"),
+						  rs.getString("nom"),
+						  rs.getString("prenom"),
+						  valeur
+						  ));
+			  }
+		  }
+	  }
+	  
+	return liste;
+}
 
 
 }
