@@ -72,4 +72,41 @@ public class ProfNoteServlet extends HttpServlet {
 			}
 
    }
+	
+	@Override 
+	protected void doPost(HttpServletRequest request , HttpServletResponse response) throws ServletException ,IOException {
+		Utilisateur user = (Utilisateur) request.getSession().getAttribute("utilisateur");
+		
+		if(user == null || !"PROF".equals(user.getRole())) {
+			response.sendRedirect("login");
+			return ;
+		}
+		
+		int idMatiere = Integer.parseInt(request.getParameter("IdMatiere"));
+		String session = request.getParameter("session");
+		String[] idsEtudiants = request.getParameterValues("idEtudiant");
+		
+		try {
+			if(idsEtudiants != null) {
+				for(String idStr : idsEtudiants) {
+					int idEtudiant = Integer.parseInt(idStr);
+					String noteStr = request.getParameter(("note_" + idEtudiant));
+					
+					if (noteStr != null && !noteStr.trim().isEmpty()) {
+						double valeur = Double.parseDouble(noteStr.trim().replace(",", "."));
+						if (valeur >= 0 && valeur <= 20) {
+							noteDAO.enregistrerNote(idEtudiant, idMatiere, valeur , session);
+						}
+					}
+				}
+			}
+			
+			response.sendRedirect("prof-note?idMatiere=" + idMatiere+ " &session=" +session+ " &succes=1");
+		}
+		catch (SQLException e) {
+			throw new ServletException ("Erreur d'enregistrements des notes" , e);
+		}
+		
+		
+	}
 }	
