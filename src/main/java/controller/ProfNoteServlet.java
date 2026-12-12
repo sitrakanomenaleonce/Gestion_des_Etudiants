@@ -70,7 +70,6 @@ public class ProfNoteServlet extends HttpServlet {
 		catch (SQLException e) {
 			throw new ServletException("Erreur chargement notes professeur", e);
 			}
-
    }
 	
 	@Override 
