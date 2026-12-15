@@ -35,8 +35,9 @@ public class NoteEtudiant {
 	public void setValeur(Double valeur) throws EtudiantExeption {
 		if (valeur != null ) {
 			if(valeur < 0 || valeur > 20) {
-		}
-			throw new EtudiantExeption ("Les notes sont compris entre 0 et 20 ");
+		
+			throw new EtudiantExeption ("Les notes doivent compris entre 0 et 20 ");
+		   }
 		}
 		
 		this.valeur = valeur ;
