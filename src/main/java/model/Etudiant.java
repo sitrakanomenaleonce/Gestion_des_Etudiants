@@ -51,7 +51,7 @@ public class Etudiant {
     public int getAge() { return age; }
 
     public void setAge(int age) throws EtudiantExeption {
-        if (age > 50) {
+        if (age < 12 || age > 50 ) {
             throw new EtudiantExeption("L'âge doit être compris entre 12ans et 50ans inserer nouveau s'il vous plait !");
         } else if (age < 0) {
             throw new EtudiantExeption("L'âge ne peut pas être négatif inserer nouveau s'il vous plait ");

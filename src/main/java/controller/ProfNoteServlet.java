@@ -34,7 +34,7 @@ public class ProfNoteServlet extends HttpServlet {
 		
 		try {
 			List<Matiere> matieres = noteDAO.listerMatieresParProf(user.getIdProf());
-			request.setAttribute("matieres",matieres);
+			request.setAttribute("matieres",matieres);                                         //maka anlay lay matieres :matiere 
 			String idMatiereStr = request.getParameter("idMatiere");
 			String session = request.getParameter("session");
 			
@@ -68,7 +68,7 @@ public class ProfNoteServlet extends HttpServlet {
 		}
 		
 		catch (SQLException e) {
-			throw new ServletException("Erreur chargement notes professeur", e);
+			throw new ServletException("Erreur chargement notes professeur (sql sur noteDAO)", e);
 			}
    }
 	

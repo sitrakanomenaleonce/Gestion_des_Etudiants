@@ -68,7 +68,10 @@ public class EtudiantServlet extends HttpServlet {
 				request.getRequestDispatcher("index.jsp").forward(request, response);
 				break;      */
 			}
-		} catch (SQLException e) {
+		}
+		
+		
+		catch (SQLException e) {
 			throw new ServletException("Erreur base de données dans doGet", e);
 		}
 
@@ -108,7 +111,9 @@ public class EtudiantServlet extends HttpServlet {
 		} catch (NumberFormatException e) {
 			afficherErreur(request, response, etudiant, "L'âge doit être un nombre entier !");
 
-		} catch (SQLException e) {
+		} 
+		
+		catch (SQLException e) {
 			throw new ServletException("Erreur base de données dans doPost", e);
 		}
 	}

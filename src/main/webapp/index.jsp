@@ -3,6 +3,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+   
     <meta charset="UTF-8">
     <title>Gestion des Étudiants - CRUD Java EE</title>
     <style>
@@ -20,6 +21,7 @@
         .btn-edit { color: #e67e22; text-decoration: none; font-weight: bold; margin-right: 10px; }
         .btn-del { color: #c0392b; text-decoration: none; font-weight: bold; }
     </style>
+     <%@include file="/WEB-INF/fichiercommun/toutheader.jsp"%>
     
         <script>
         window.addEventListener("pageshow", function (event) {
@@ -134,5 +136,7 @@
         </tbody>
     </table>
 </div>
+
+<%@include file="/WEB-INF/fichiercommun/toutfooter.jsp"%>
 </body>
 </html>
