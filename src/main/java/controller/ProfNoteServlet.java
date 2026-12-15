@@ -84,7 +84,7 @@ public class ProfNoteServlet extends HttpServlet {
 			return ;
 		}
 		
-		int idMatiere = Integer.parseInt(request.getParameter("IdMatiere"));
+		int idMatiere = Integer.parseInt(request.getParameter("idMatiere"));
 		String session = request.getParameter("session");
 		String[] idsEtudiants = request.getParameterValues("idEtudiant");
 		
@@ -103,7 +103,7 @@ public class ProfNoteServlet extends HttpServlet {
 				}
 			}
 			
-			response.sendRedirect("prof-note?idMatiere=" + idMatiere+ " &session=" +session+ " &succes=1");
+			response.sendRedirect("prof-notes?idMatiere=" + idMatiere+ " &session=" +session+ " &succes=1");
 		}
 		catch (SQLException e) {
 			throw new ServletException ("Erreur d'enregistrements des notes" , e);
