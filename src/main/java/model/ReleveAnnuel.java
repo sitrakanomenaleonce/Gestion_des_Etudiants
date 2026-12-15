@@ -46,7 +46,6 @@ public class ReleveAnnuel {
 		if (moy == null) return "En attente des notes des deux semestres";
 		return (moy >= 10.0) ? "ADMIS(E)" : "AJOURNÉ(E) / RATTRAPAGE";
 	}
-	
 	public String getMention() {
 		Double moy = getMoyenneAnnuelle();
 		if (moy == null || moy < 10.0) return "-";

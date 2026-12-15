@@ -10,27 +10,22 @@ import java.sql.SQLException;
 import dao.ReleveDAO;
 import model.ReleveAnnuel;
 import model.EtudiantExeption;
+import model.MatiereException;
 import model.Utilisateur;
 
-/**
- * Servlet implementation class EtudiantReleveServlet
- */
+
 @WebServlet("/mon-releve")
 public class EtudiantReleveServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 	private ReleveDAO releveDAO = new ReleveDAO();
        
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
+   
     public EtudiantReleveServlet() {
         super();
         // TODO Auto-generated constructor stub
     }
 
-	/**
-	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-	 */
+
     @Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
     	Utilisateur user = (Utilisateur) request.getSession().getAttribute("utilisateur");
@@ -43,9 +38,14 @@ public class EtudiantReleveServlet extends HttpServlet {
     		request.setAttribute("releve", releve);
     		request.getRequestDispatcher("mon-releve.jsp").forward(request, response);
     		}
+    	 catch (MatiereException e) {
+    		 request.setAttribute("erreur", e.getMessage());
+     		 request.getRequestDispatcher("mon-releve.jsp").forward(request, response);
+    	 }
     	
     	catch (EtudiantExeption e) {
-    		throw new ServletException("Erreur lors de la génération de l'edutiant de la base de donnee sur la relevé de notes", e);
+    		request.setAttribute("erreur", e.getMessage());
+    		request.getRequestDispatcher("mon-releve.jsp").forward(request, response);
     	}
     	catch (SQLException e) {
     		throw new ServletException("Erreur lors de la génération du relevé de notes", e);

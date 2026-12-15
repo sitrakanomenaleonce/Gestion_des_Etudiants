@@ -8,6 +8,7 @@ import java.sql.SQLException;
 
 import model.Etudiant;
 import model.EtudiantExeption;
+import model.MatiereException;
 import model.LigneReleve;
 import model.ReleveAnnuel;
 
@@ -25,7 +26,7 @@ public class ReleveDAO {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
     
-    public ReleveAnnuel genererReleve(int idEtudiant) throws SQLException, EtudiantExeption {
+    public ReleveAnnuel genererReleve(int idEtudiant) throws SQLException, EtudiantExeption,MatiereException{
     	String sqlInfo = "SELECT e.id, e.nom, e.prenom,e.filiere, e.age, e.id_parcours, p.libelle "+
     			         "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id WHERE e.id = ? ";
     	
