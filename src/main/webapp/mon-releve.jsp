@@ -138,5 +138,7 @@
          <% } %>
    </div> 
 
+<%@include file="/WEB-INF/fichiercommun/toutfooter.jsp"%>
+
 </body>
 </html>

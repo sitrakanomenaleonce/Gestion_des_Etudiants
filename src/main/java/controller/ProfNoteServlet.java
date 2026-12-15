@@ -60,11 +60,14 @@ public class ProfNoteServlet extends HttpServlet {
 	     } 
 		
 		catch (MatiereException e) {
-			throw new ServletException("Erreur de chargement matiere ", e);
+			 request.setAttribute("erreur", e.getMessage());
+			 request.getRequestDispatcher("prof-notes.jsp").forward(request, response);throw new ServletException("Erreur de chargement matiere ", e);
 		}
 		
 		catch (EtudiantExeption e) {
-			throw new ServletException("Erreur de chargement etudiant", e);
+
+		    request.setAttribute("erreur", e.getMessage());
+		    request.getRequestDispatcher("prof-notes.jsp").forward(request, response);
 		}
 		
 		catch (SQLException e) {
