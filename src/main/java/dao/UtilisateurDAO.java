@@ -23,8 +23,7 @@ public class UtilisateurDAO {
 
     public Utilisateur authentifier(String email, String motDePasse) throws SQLException {
         String sql = "SELECT id, email, role, id_etudiant, id_prof FROM utilisateurs WHERE email = ? AND mot_de_passe = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, email);
             ps.setString(2, motDePasse);
             try (ResultSet rs = ps.executeQuery()) {

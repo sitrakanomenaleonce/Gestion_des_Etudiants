@@ -9,15 +9,17 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
-
+import dao.AcademiqueDAO;
 import dao.EtudiantDAO;
 import model.Etudiant;
 import model.EtudiantExeption;
+import model.MatiereException;
 
 @WebServlet("/etudiants")
 public class EtudiantServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 	private EtudiantDAO etudiantDAO = new EtudiantDAO();
+	private AcademiqueDAO academiqueDAO = new AcademiqueDAO();   //pour les parcours
 
 	public EtudiantServlet() {
 		super();
@@ -45,6 +47,7 @@ public class EtudiantServlet extends HttpServlet {
 				request.setAttribute("etudiantEdit", etudiantExistant);
 				List<Etudiant> listeEdit = etudiantDAO.listerTout();
 				request.setAttribute("listeEtudiants", listeEdit);
+				request.setAttribute("listeParcours", academiqueDAO.listerParcours());   // Charge les parcours pour le <select>
 				request.getRequestDispatcher("index.jsp").forward(request, response);
 				break;
            
@@ -59,18 +62,20 @@ public class EtudiantServlet extends HttpServlet {
 			        liste = etudiantDAO.listerTout();
 			    }
 			    request.setAttribute("listeEtudiants", liste);
+			    request.setAttribute("listeParcours", academiqueDAO.listerParcours()); //Charge les parcours pour le formulaire d'ajout
 			    request.getRequestDispatcher("index.jsp").forward(request, response);
 			    break;
 	
-	/*		default: // "list"
-				List<Etudiant> liste = etudiantDAO.listerTout();
-				request.setAttribute("listeEtudiants", liste);
-				request.getRequestDispatcher("index.jsp").forward(request, response);
-				break;      */
+	
 			}
 		}
-		
-		
+		catch (MatiereException e) {
+   		 request.setAttribute("erreur", e.getMessage());
+   		  try {
+		     	request.setAttribute("listeEtudiants", etudiantDAO.listerTout());
+		     } catch (SQLException ignored) {}
+		      request.getRequestDispatcher("index.jsp").forward(request, response);
+		  }
 		catch (SQLException e) {
 			throw new ServletException("Erreur base de données dans doGet", e);
 		}
@@ -86,20 +91,32 @@ public class EtudiantServlet extends HttpServlet {
 		String idStr = request.getParameter("id");
 		String nom = request.getParameter("nom");
 		String prenom = request.getParameter("prenom");
-		String filiere = request.getParameter("filiere");
+		String idParcoursStr = request.getParameter("idParcours");
 		String ageStr = request.getParameter("age");
+		String email = request.getParameter("email"); 
+		String motDePasse = request.getParameter("motDePasse");
 
 		Etudiant etudiant = null;   // déclaré AVANT le try
 
 		try {
-			int age = Integer.parseInt(ageStr.trim());   // NumberFormatException si vide ou "abc"
-
+			int age = Integer.parseInt(ageStr != null ? ageStr.trim() : "");   // NumberFormatException si vide ou "abc"
+			int idParcours = Integer.parseInt(idParcoursStr != null ? idParcoursStr.trim() : "");  //Conversion de idParcours en entier
+			if (idParcours <= 0) {                                   // Validation stricte du parcours
+				throw new EtudiantExeption("Veuillez sélectionner un parcours valide !");
+			}
+			
+			
 			if (idStr == null || idStr.isEmpty()) {
-				etudiant = new Etudiant(nom, prenom, filiere, age);
-				etudiantDAO.ajouter(etudiant);
+				//Verification des champs de compte obligatoires a la creation
+				if (email == null || email.trim().isEmpty() || motDePasse == null || motDePasse.trim().isEmpty()) {
+					throw new EtudiantExeption("L'email et le mot de passe sont obligatoires pour créer le compte !");
+				}
+				// 5 arguments et filiere="Auto" car le DAO copie le libelle depuis parcours
+				etudiant = new Etudiant(nom, prenom,"Auto", age,idParcours);
+				etudiantDAO.ajouterAvecCompte(etudiant, email.trim(), motDePasse.trim());
 			} else {
 				int id = Integer.parseInt(idStr);
-				etudiant = new Etudiant(id, nom, prenom, filiere, age);
+				etudiant = new Etudiant(id, nom, prenom,"Auto", age,idParcours);
 				etudiantDAO.modifier(etudiant);
 			}
 			// Post-Redirect-Get pour éviter la double insertion au F5
@@ -109,12 +126,16 @@ public class EtudiantServlet extends HttpServlet {
 			afficherErreur(request, response, etudiant, e.getMessage());
 
 		} catch (NumberFormatException e) {
-			afficherErreur(request, response, etudiant, "L'âge doit être un nombre entier !");
+			afficherErreur(request, response, etudiant, "L'âge et idParcours doivent être des nombres valides !");
 
 		} 
 		
-		catch (SQLException e) {
-			throw new ServletException("Erreur base de données dans doPost", e);
+		catch (SQLException e) { //Gestion propre du doublon d'adresse email (code erreur MySQL 1062)
+			if (e.getErrorCode() == 1062) {
+				afficherErreur(request, response, etudiant, "Erreur : cet email est déjà utilisé par un autre compte !");
+			} else { 
+				throw new ServletException("Erreur base de données dans doPost", e);
+			}
 		}
 	}
 

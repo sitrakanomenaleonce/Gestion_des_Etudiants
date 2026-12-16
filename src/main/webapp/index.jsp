@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, model.Etudiant" %>
+<%@ page import="java.util.List, model.Etudiant,model.Parcours" %>
 <!DOCTYPE html>
 <html>
 <head>
@@ -12,7 +12,7 @@
         h2 { color: #333; }
         .alert-erreur { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; padding: 12px; border-radius: 4px; margin-bottom: 20px; }
         form { margin-bottom: 30px; padding: 15px; background: #eef2f7; border-radius: 5px; }
-        input[type="text"], input[type="number"] { padding: 8px; margin: 5px 10px 5px 0; border: 1px solid #ccc; border-radius: 4px; }
+        input[type="text"], input[type="number"], input[type="email"], input[type="password"], select { padding: 8px; margin: 5px 10px 5px 0; border: 1px solid #ccc; border-radius: 4px; }
         button { padding: 8px 15px; background: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
         button:hover { background: #004c99; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -56,6 +56,8 @@
     <%
         Etudiant etudiantEdit = (Etudiant) request.getAttribute("etudiantEdit");
         boolean enEdition = (etudiantEdit != null);
+        //Recuperation de la liste des parcours envoyee par EtudiantServlet
+         List<Parcours> listeParcours = (List<Parcours>) request.getAttribute("listeParcours");
     %>
 
     <h2><%= enEdition ? "Modifier un étudiant" : "Ajouter un nouvel étudiant" %></h2>
@@ -68,13 +70,37 @@
 
         <input type="text" name="prenom" placeholder="Prénom" required
                value="<%= enEdition ? etudiantEdit.getPrenom() : "" %>">
-
-        <input type="text" name="filiere" placeholder="Filière (ex: Informatique)" required
-               value="<%= enEdition ? etudiantEdit.getFiliere() : "" %>">
+               
+         <%-- Remplacement de <input name="filiere"> par la liste deroulante <select name="idParcours"> --%>
+         <select name="idParcours" required>
+            <option value="">-- Choisir un parcours --</option>
+            <%
+                if (listeParcours != null) {
+                    for (Parcours p : listeParcours) {
+                        boolean selectionne = enEdition && (p.getId() == etudiantEdit.getIdParcours());
+            %>
+                        <option value="<%= p.getId() %>" <%= selectionne ? "selected" : "" %>>
+                            <%= p.getCode() %> - <%= p.getLibelle() %>
+                        </option>
+            <%
+                    }
+                }
+            %>
+        </select>
                
         <input type="number" name="age" placeholder="Age" required <%--  min="0" max="50"--%>
-               value="<%= enEdition ? etudiantEdit.getAge() : "" %>">       
-
+               value="<%= enEdition ? etudiantEdit.getAge() : "" %>"> 
+               
+               
+               
+         <%--      Champs de creation de compte requis par ajouterAvecCompte() (uniquement en mode Ajout) --%>
+         <% if (!enEdition) { %>
+            <input type="email" name="email" placeholder="Email de connexion" required>
+            <input type="password" name="motDePasse" placeholder="Mot de passe initial" required>
+        <% } %> 
+        
+        
+        
         <button type="submit"><%= enEdition ? "Enregistrer les modifications" : "Ajouter" %></button>
         <% if (enEdition) { %>
             <a href="etudiants" style="margin-left: 10px;">Annuler</a>
@@ -102,7 +128,7 @@
                 <th>ID</th>
                 <th>Nom</th>
                 <th>Prénom</th>
-                <th>Filière</th>
+                <th>Parcours</th>
                 <th>Age</th>
                 <th>Actions</th>
             </tr>
@@ -117,7 +143,7 @@
                 <td><%= e.getId() %></td>
                 <td><%= e.getNom() %></td>
                 <td><%= e.getPrenom() %></td>
-                <td><%= e.getFiliere() %></td>
+                <td><%= e.getFiliere() %></td>   <%-- e.getFiliere() contient desormais COALESCE(p.libelle, e.filiere) grace a EtudiantDAO V2 --%>
                 <td><%= e.getAge() %></td>
                 <td>
                     <a class="btn-edit" href="etudiants?action=edit&id=<%= e.getId() %>">Modifier</a>

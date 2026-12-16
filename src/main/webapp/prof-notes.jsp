@@ -355,6 +355,16 @@
                     <p>Sélectionnez une matière et une session pour consulter ou enregistrer les notes des étudiants.</p>
                 </div>
             </div>
+            <% 
+               String erreur = (String) request.getAttribute("erreur");
+               if (erreur != null) { 
+            %>
+          <div style="background-color: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; padding: 14px 20px; margin: 20px 28px 0 28px; border-radius: 6px; font-weight: 600;">
+          <%= erreur %>
+           </div>
+          <% } %>
+          
+          
 
             <% if ("1".equals(request.getParameter("succes"))) { %>
                 <div class="succes">Les notes ont été enregistrées avec succès !</div>

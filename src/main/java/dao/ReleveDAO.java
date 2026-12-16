@@ -27,7 +27,7 @@ public class ReleveDAO {
     }
     
     public ReleveAnnuel genererReleve(int idEtudiant) throws SQLException, EtudiantExeption,MatiereException{
-    	String sqlInfo = "SELECT e.id, e.nom, e.prenom,e.filiere, e.age, e.id_parcours, p.libelle "+
+    	String sqlInfo = "SELECT e.id, e.nom, e.prenom,COALESCE(p.libelle, e.filiere) AS filiere_nom, e.age, e.id_parcours, p.libelle "+
     			         "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id WHERE e.id = ? ";
     	
     	Etudiant etudiant = null; 
@@ -39,13 +39,16 @@ public class ReleveDAO {
     		         
     		         try (ResultSet rs = ps.executeQuery()) {
     		        	 if (rs.next()) {
-    		        		 try {
-    		        		 etudiant = new Etudiant(rs.getInt("id"),rs.getString("nom"),rs.getString("prenom"),rs.getString("filiere"),rs.getInt("age"));
-    		        		 }
-    		        		 catch (EtudiantExeption ex) {
-    		        			 throw new SQLException(ex.getMessage(), ex);
-    		        			 }
-    		        		 idParcours = rs.getInt("id_parcours");
+    		        		 idParcours = rs.getInt("id_parcours");  //Lu avant constructeur
+    		        		 
+    		        		 etudiant = new Etudiant(
+    		        				 rs.getInt("id"),
+    		        				 rs.getString("nom"),
+    		        				 rs.getString("prenom"),
+    		        				 rs.getString("filiere_nom"),
+    		        				 rs.getInt("age"),
+    		        				 idParcours);
+
     		        		 if (rs.getString("libelle") != null)
     		        			 libelleParcours = rs.getString("libelle");
     		        	 }
@@ -56,6 +59,7 @@ public class ReleveDAO {
     	
     	ReleveAnnuel releve = new ReleveAnnuel(etudiant,libelleParcours);
     	
+    if (idParcours > 0) { //Evite une requete inutile si l'etudiant n'a pas de parcours
     	String sqlNotes = "SELECT m.nom, m.coefficient,m.semestre, MAX(n.valeur) AS meilleure_note "+
     			          "FROM matieres m " +
     			          "LEFT JOIN notes n ON n.id_matiere = m.id AND n.id_etudiant = ? " +
@@ -80,6 +84,7 @@ public class ReleveDAO {
     			}
     		}
     	}
+    }
     return releve;
     }
     

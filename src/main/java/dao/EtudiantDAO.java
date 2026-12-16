@@ -5,6 +5,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;                    //pour Statement.RETURN_GENERATED_KEYS
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,33 +27,72 @@ public class EtudiantDAO {
     }
 
     // CREATE
-    public void ajouter(Etudiant etudiant) throws SQLException {
-        String sql = "INSERT INTO etudiants (nom, prenom, filiere, age) VALUES (?, ?, ?, ?)";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, etudiant.getNom());
-            ps.setString(2, etudiant.getPrenom());
-            ps.setString(3, etudiant.getFiliere());
-            ps.setInt(4, etudiant.getAge());
-            ps.executeUpdate();
-        }
+    public void ajouterAvecCompte(Etudiant etudiant, String email, String motDePasse) throws SQLException {
+        String sqlEtu = "INSERT INTO etudiants (nom, prenom, filiere, age,id_parcours) " +
+        		        "SELECT ?, ?, libelle, ?, id FROM parcours WHERE id = ?";
+        
+        String sqlUser = "INSERT INTO utilisateurs (email, mot_de_passe, role, id_etudiant) VALUES (?, ?, 'ETUDIANT', ?)";
+        
+        try (Connection conn = getConnection()){
+        	conn.setAutoCommit(false);   //transaction atomique
+           try {
+        	   int idEtudiantGenere = -1;         //Stockera l'ID auto-genere de l'etudiant
+           
+                  try ( PreparedStatement psEtu = conn.prepareStatement(sqlEtu , Statement.RETURN_GENERATED_KEYS)) {
+            psEtu.setString(1, etudiant.getNom());
+            psEtu.setString(2, etudiant.getPrenom());
+            psEtu.setInt(3, etudiant.getAge());          //Index 3 pour age car (filiere vient du SELECT)
+            psEtu.setInt(4, etudiant.getIdParcours());   // Index 4 pour WHERE id = ?
+             int lignes = psEtu.executeUpdate();
+             if (lignes == 0) {
+            	 throw new SQLException("Parcours introuvable pour id_parcours = " + etudiant.getIdParcours());
+             }
+             
+                     try (ResultSet keys = psEtu.getGeneratedKeys()) { // [AJOUT] Lecture de l'ID genere
+                 if (keys.next()) {
+                     idEtudiantGenere = keys.getInt(1);
+                 } else {
+                     throw new SQLException("Echec de recuperation de l'ID etudiant genere.");
+                        }
+                     }
+                   }
+                  
+                  //Insertion du compte dans la table utilisateurs
+                try (PreparedStatement psUser = conn.prepareStatement(sqlUser)) { 
+                      psUser.setString(1, email);
+                      psUser.setString(2, motDePasse);
+                      psUser.setInt(3, idEtudiantGenere);
+                      psUser.executeUpdate();
+                  }
+                conn.commit();  //validation definitive des deux insertions
+                }
+                  catch (SQLException e) {
+                       conn.rollback();           //  Annulation totale si une erreur survient
+                       throw e;
+                      }
+            
+            }
+        
+          
     }
 
     // READ (tous)
     public List<Etudiant> listerTout() throws SQLException {
         List<Etudiant> liste = new ArrayList<>();
-        String sql = "SELECT * FROM etudiants";
+        String sql = "SELECT e.id, e.nom, e.prenom, COALESCE(p.libelle, e.filiere) AS parcours_nom, e.age, e.id_parcours " +
+        		     "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id ORDER BY e.id";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 try {
                     liste.add(new Etudiant(
-                        rs.getInt("id"),
+                        rs.getInt("id"),                  //lire ou recupere de chq cellule
                         rs.getString("nom"),
                         rs.getString("prenom"),
-                        rs.getString("filiere"),
-                        rs.getInt("age")
+                        rs.getString("parcours_nom"),
+                        rs.getInt("age"),
+                        rs.getInt("id_parcours") 
                     ));
                 } catch (EtudiantExeption ex) {
                     throw new SQLException("Donnée invalide en base : " + ex.getMessage(), ex);
@@ -64,9 +104,9 @@ public class EtudiantDAO {
 
     // READ (un seul)
     public Etudiant trouverParId(int id) throws SQLException {
-        String sql = "SELECT * FROM etudiants WHERE id = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        String sql = "SELECT e.id, e.nom, e.prenom, COALESCE(p.libelle, e.filiere) AS parcours_nom, e.age, e.id_parcours " +
+        		     "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id WHERE e.id = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -75,8 +115,9 @@ public class EtudiantDAO {
                             rs.getInt("id"),
                             rs.getString("nom"),
                             rs.getString("prenom"),
-                            rs.getString("filiere"),
-                            rs.getInt("age")
+                            rs.getString("parcours_nom"),
+                            rs.getInt("age"),
+                            rs.getInt("id_parcours")
                         );
                     } catch (EtudiantExeption ex) {
                         throw new SQLException("Donnée invalide en base : " + ex.getMessage(), ex);
@@ -89,14 +130,18 @@ public class EtudiantDAO {
 
     // UPDATE
     public void modifier(Etudiant etudiant) throws SQLException {
-        String sql = "UPDATE etudiants SET nom = ?, prenom = ?, filiere = ?, age = ? WHERE id = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, etudiant.getNom());
-            ps.setString(2, etudiant.getPrenom());
-            ps.setString(3, etudiant.getFiliere());
+    	//Jointure avec parcours pour synchroniser automatiquement e.filiere = p.libelle et e.id_parcours
+        String sql = "UPDATE etudiants e JOIN parcours p ON p.id = ? " +
+               		 "SET e.nom = ?, e.prenom = ?, e.filiere = p.libelle, e.age = ?, e.id_parcours = ? " +
+               		 "WHERE e.id = ?";
+        
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        	ps.setInt(1, etudiant.getIdParcours());
+            ps.setString(2, etudiant.getNom());
+            ps.setString(3, etudiant.getPrenom());
             ps.setInt(4, etudiant.getAge());
-            ps.setInt(5, etudiant.getId());
+            ps.setInt(5, etudiant.getIdParcours());
+            ps.setInt(6, etudiant.getId()); 
             ps.executeUpdate();
         }
     }
@@ -113,16 +158,19 @@ public class EtudiantDAO {
     
     
     
- // SEARCH (par nom, prénom ou filière)
+ // SEARCH (par nom, prénom ou filière ou parcours)
     public List<Etudiant> rechercher(String motCle) throws SQLException {
         List<Etudiant> liste = new ArrayList<>();
-        String sql = "SELECT * FROM etudiants WHERE nom LIKE ? OR prenom LIKE ? OR filiere LIKE ?";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        String sql = "SELECT e.id, e.nom, e.prenom, COALESCE(p.libelle, e.filiere) AS parcours_nom, e.age, e.id_parcours " +
+                     "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id " +
+                     "WHERE e.nom LIKE ? OR e.prenom LIKE ? OR p.libelle LIKE ? OR e.filiere LIKE ? " ;
+        
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             String filtre = "%" + motCle + "%";
             ps.setString(1, filtre);
             ps.setString(2, filtre);
             ps.setString(3, filtre);
+            ps.setString(4, filtre);   //la  4eme parametre pour e.filiere LIKE ?
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     try {
@@ -130,8 +178,9 @@ public class EtudiantDAO {
                             rs.getInt("id"),
                             rs.getString("nom"),
                             rs.getString("prenom"),
-                            rs.getString("filiere"),
-                            rs.getInt("age")
+                            rs.getString("parcours_nom"),
+                            rs.getInt("age"),
+                            rs.getInt("id_parcours")      //la 6eme argument du constructeur
                         ));
                     } catch (EtudiantExeption ex) {
                         throw new SQLException("Donnée invalide en base : " + ex.getMessage(), ex);

@@ -7,22 +7,24 @@ public class Etudiant {
     private String prenom;
     private String filiere;
     private int age;
+    private int idParcours;
 
     // Constructeur vide (pas de validation, donc pas de throws)
     public Etudiant() {
     }
 
     // Constructeur sans id (INSERT)
-    public Etudiant(String nom, String prenom, String filiere, int age) throws EtudiantExeption {
-        setNom(nom);                               //this.nom = nom;
-        setPrenom(prenom);                         //this.prenom = prenom;
-        setFiliere(filiere);                                          //this.filiere = filiere;
-        setAge(age);   // validation via le setter
+    public Etudiant(String nom, String prenom, String filiere, int age,int idParcours) throws EtudiantExeption {
+        setNom(nom);                             
+        setPrenom(prenom);                         
+        setFiliere(filiere);                                       
+        setAge(age);       
+        setIdParcours(idParcours);
     }
 
     // Constructeur complet (SELECT / UPDATE)       //qui touche sur constructeur sans id touche le constructeur avec id avec this()
-    public Etudiant(int id, String nom, String prenom, String filiere, int age) throws EtudiantExeption {
-        this(nom,prenom,filiere,age);
+    public Etudiant(int id, String nom, String prenom, String filiere, int age,int idParcours) throws EtudiantExeption {
+        this(nom,prenom,filiere,age,idParcours);
         //en utilisant this() au lieu de 4 setteurs
         // setNom(nom)//this.nom = nom;
         //setPrenom(prenom)//this.prenom = prenom;
@@ -59,6 +61,14 @@ public class Etudiant {
         this.age = age;
     }
     
+    public int getIdParcours() {return idParcours;}
+    public void setIdParcours(int idParcours) throws EtudiantExeption {
+    	if( idParcours <= 0) {
+    		throw new EtudiantExeption("IdParcours manquante");
+    	}
+    	this.idParcours = idParcours; 
+    	}
+    
     
     // Vérifie qu'un texte n'est ni null ni vide, et le nettoie
     private static String verifierTexte(String valeur, String champ) throws EtudiantExeption {
@@ -71,7 +81,7 @@ public class Etudiant {
     @Override
     public String toString() {
         return "Etudiant [id=" + id + ", nom=" + nom + ", prenom=" + prenom
-                + ", filiere=" + filiere + ", age=" + age + "]";
+                + ", filiere=" + filiere + ", age=" + age + ",idParcours=" + idParcours +"]";
     }
 }
 

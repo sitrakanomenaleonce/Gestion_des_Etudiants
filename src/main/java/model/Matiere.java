@@ -17,8 +17,8 @@ public class Matiere {
     public Matiere(int id, String nom, int coefficient, int semestre, int idParcours,
             String libelleParcours) throws MatiereException {
 
-        if (id < 0) {
-            throw new MatiereException("L'identifiant de la matière ne peut pas être négatif : " + id);
+        if (id < 0 || id == 0) {
+            throw new MatiereException("L'identifiant de la matière ne peut pas être négatif ou null: " + id);
         }
         if (nom == null || nom.trim().isEmpty()) {
             throw new MatiereException("Le nom de la matière est obligatoire.");
