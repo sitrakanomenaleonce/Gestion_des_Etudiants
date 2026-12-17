@@ -44,6 +44,7 @@ public class LoginServlet extends HttpServlet {
             if (user != null) {
                 HttpSession session = request.getSession();
                 session.setAttribute("utilisateur", user);
+                session.setAttribute("role", user.getRole());
 
                 // Redirection selon le rôle
                 switch (user.getRole()) {

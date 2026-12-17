@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, model.Parcours, model.Matiere" %>
+<%@ page import="java.util.List, model.Parcours, model.Matiere, model.Utilisateur" %>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -88,8 +88,8 @@
         List<Matiere> matieresS8 = (List<Matiere>) request.getAttribute("matieresS8");
         List<Matiere> autresMatieres = (List<Matiere>) request.getAttribute("autresMatieres");
         
-        String role = (String) session.getAttribute("role");
-        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
+        Utilisateur utilisateurConnecte = (Utilisateur) session.getAttribute("utilisateur");
+        boolean isAdmin = (utilisateurConnecte != null && "ADMIN".equalsIgnoreCase(utilisateurConnecte.getRole()));
     %>
 
     <%-- PARTIE 1 : FORMULAIRE (AJOUT / MODIFICATION) & LISTE DES PARCOURS --%>

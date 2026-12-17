@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpSession;
 import model.Matiere;
 import model.MatiereException;
 import model.Parcours;
+import model.Utilisateur;
 
 @WebServlet(urlPatterns = {"/ParcoursServlet", "/parcours"})
 public class ParcoursServlet extends HttpServlet {
@@ -32,8 +33,8 @@ public class ParcoursServlet extends HttpServlet {
         if (session == null) {
             return false;
         }
-        String role = (String) session.getAttribute("role");
-        return "ADMIN".equalsIgnoreCase(role);
+        Utilisateur user = (Utilisateur) session.getAttribute("utilisateur");
+        return (user != null && "ADMIN".equalsIgnoreCase(user.getRole()));
     }
     
 
