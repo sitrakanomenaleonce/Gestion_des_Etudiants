@@ -59,8 +59,24 @@
 
 <%@include file="/WEB-INF/fichiercommun/toutheader.jsp"%>
 
+<%
+        Utilisateur utilisateurConnecte = (Utilisateur) session.getAttribute("utilisateur");
+        String role = (utilisateurConnecte != null) ? utilisateurConnecte.getRole() : "";
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
+         //calcule la var lienAccueil
+        String lienAccueil = request.getContextPath() + "/index.jsp";
+        if ("ETUDIANT".equalsIgnoreCase(role)) {
+            lienAccueil = request.getContextPath() + "/mon-releve";
+        } else if ("ADMIN".equalsIgnoreCase(role)) {
+            lienAccueil = request.getContextPath() + "/etudiants";
+        } else if ("PROF".equalsIgnoreCase(role)) {
+            lienAccueil = request.getContextPath() + "/prof-notes";
+        }
+   %>
+
+
 <div class="container">
-    <a href="<%= request.getContextPath() %>/index.jsp" class="back-link">&larr; Retour à l'accueil</a>
+    <a href="<%= lienAccueil %>" class="back-link">&larr; Retour à l'accueil</a>
 
     <div class="header-banner">
         <h1>Mention Informatique et Technologie (MIT)</h1>
