@@ -104,8 +104,6 @@
         List<Matiere> matieresS8 = (List<Matiere>) request.getAttribute("matieresS8");
         List<Matiere> autresMatieres = (List<Matiere>) request.getAttribute("autresMatieres");
         
-        Utilisateur utilisateurConnecte = (Utilisateur) session.getAttribute("utilisateur");
-        boolean isAdmin = (utilisateurConnecte != null && "ADMIN".equalsIgnoreCase(utilisateurConnecte.getRole()));
     %>
 
     <%-- PARTIE 1 : FORMULAIRE (AJOUT / MODIFICATION) & LISTE DES PARCOURS --%>
