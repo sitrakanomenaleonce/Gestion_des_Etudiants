@@ -1,7 +1,6 @@
 package dao;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,19 +12,7 @@ import model.Etudiant;
 import model.EtudiantExeption;
 
 public class EtudiantDAO {
-    private static final String URL = "jdbc:mysql://localhost:3306/bdd_etudiants?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC";
-    private static final String USER = "Etudiants";
-    private static final String PASSWORD = "123456789";
-
-    private Connection getConnection() throws SQLException {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException e) {
-            throw new SQLException("Pilote JDBC MySQL introuvable dans WEB-INF/lib", e);
-        }
-        return DriverManager.getConnection(URL, USER, PASSWORD);
-    }
-
+    
     // CREATE
     public void ajouterAvecCompte(Etudiant etudiant, String email, String motDePasse) throws SQLException {
         String sqlEtu = "INSERT INTO etudiants (nom, prenom, filiere, age,id_parcours) " +
@@ -33,7 +20,7 @@ public class EtudiantDAO {
         
         String sqlUser = "INSERT INTO utilisateurs (email, mot_de_passe, role, id_etudiant) VALUES (?, ?, 'ETUDIANT', ?)";
         
-        try (Connection conn = getConnection()){
+        try (Connection conn = ConnexionDB.getConnection()){
         	conn.setAutoCommit(false);   //transaction atomique
            try {
         	   int idEtudiantGenere = -1;         //Stockera l'ID auto-genere de l'etudiant
@@ -81,7 +68,7 @@ public class EtudiantDAO {
         List<Etudiant> liste = new ArrayList<>();
         String sql = "SELECT e.id, e.nom, e.prenom, COALESCE(p.libelle, e.filiere) AS parcours_nom, e.age, e.id_parcours " +
         		     "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id ORDER BY e.id";
-        try (Connection conn = getConnection();
+        try (Connection conn = ConnexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -106,7 +93,7 @@ public class EtudiantDAO {
     public Etudiant trouverParId(int id) throws SQLException {
         String sql = "SELECT e.id, e.nom, e.prenom, COALESCE(p.libelle, e.filiere) AS parcours_nom, e.age, e.id_parcours " +
         		     "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id WHERE e.id = ?";
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = ConnexionDB.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -135,7 +122,7 @@ public class EtudiantDAO {
                		 "SET e.nom = ?, e.prenom = ?, e.filiere = p.libelle, e.age = ?, e.id_parcours = ? " +
                		 "WHERE e.id = ?";
         
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = ConnexionDB.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
         	ps.setInt(1, etudiant.getIdParcours());
             ps.setString(2, etudiant.getNom());
             ps.setString(3, etudiant.getPrenom());
@@ -149,7 +136,7 @@ public class EtudiantDAO {
     // DELETE
     public void supprimer(int id) throws SQLException {
         String sql = "DELETE FROM etudiants WHERE id = ?";
-        try (Connection conn = getConnection();
+        try (Connection conn = ConnexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.executeUpdate();
@@ -165,7 +152,7 @@ public class EtudiantDAO {
                      "FROM etudiants e LEFT JOIN parcours p ON e.id_parcours = p.id " +
                      "WHERE e.nom LIKE ? OR e.prenom LIKE ? OR p.libelle LIKE ? OR e.filiere LIKE ? " ;
         
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = ConnexionDB.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             String filtre = "%" + motCle + "%";
             ps.setString(1, filtre);
             ps.setString(2, filtre);
