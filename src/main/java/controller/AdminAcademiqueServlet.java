@@ -6,34 +6,28 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 import java.sql.SQLException;
 import dao.AcademiqueDAO;
 import model.MatiereException;
 import model.Utilisateur;
 
-/**
- * Servlet implementation class AdminAcademiqueServlet
- */
-@WebServlet("/AdminAcademiqueServlet")
+
+@WebServlet("/admin-academique")
 public class AdminAcademiqueServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 	private AcademiqueDAO dao = new AcademiqueDAO();
       
 	
 	
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
+    
     public AdminAcademiqueServlet() {
         super();
-        // TODO Auto-generated constructor stub
     }
     
-    
-
-	/**
-	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-	 */
     
     @Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -63,16 +57,23 @@ public class AdminAcademiqueServlet extends HttpServlet {
     			response.sendRedirect("admin-academique?msg=Matiere+supprimee"); 
     			return;
     			}
-    		
-    		request.setAttribute("parcours", dao.listerParcours());
-    		request.setAttribute("professeurs", dao.listerProfesseurs());
-    		request.setAttribute("matieres", dao.listerToutesMatieres());
-    		request.getRequestDispatcher("admin-academique.jsp").forward(request, response);
+    		chargerDonneesEtAfficher(request, response);
+    		//request.setAttribute("parcours", dao.listerParcours());
+    		//request.setAttribute("professeurs", dao.listerProfesseurs());
+    		//request.setAttribute("matieres", dao.listerToutesMatieres());
+    		//request.getRequestDispatcher("admin-academique.jsp").forward(request, response);
     		
     	}
     	catch (MatiereException e) {
    		 request.setAttribute("erreur", e.getMessage());
-    	 request.getRequestDispatcher("admin-academique.jsp").forward(request, response);
+    	// request.getRequestDispatcher("admin-academique.jsp").forward(request, response);
+   		 try {
+   			chargerDonneesEtAfficher(request, response);
+   		 }catch (SQLException | MatiereException  ex) {
+   			throw new ServletException("Erreur lors du rechargement des donnees", ex);
+   		 }
+   	    }catch (NumberFormatException e) { 
+   	    	response.sendRedirect("admin-academique?err=Identifiant+invalide");
    	    }
     	catch (SQLException e) { 
     		throw new ServletException("Erreur gestion academique", e); 
@@ -103,25 +104,72 @@ public class AdminAcademiqueServlet extends HttpServlet {
     	String type = request.getParameter("type");
     	try {
     		if ("parcours".equals(type)) {
-    			   dao.ajouterParcours(request.getParameter("code").trim(),request.getParameter("libelle").trim());
+    			String code = request.getParameter("code"); //recuperation avant trim()
+    			String libelle = request.getParameter("libelle");
+    			if (code == null || code.trim().isEmpty() || libelle == null || libelle.trim().isEmpty()) { 
+    				response.sendRedirect("admin-academique?err=Veuillez+remplir+tous+les+champs+du+parcours");
+    				return;
     			}
-    		       else if ("prof".equals(type)) {
-    				        dao.ajouterProfesseurAvecCompte(request.getParameter("nom").trim(),
-    				           request.getParameter("prenom").trim(),
-    						   request.getParameter("specialite").trim(), request.getParameter("email").trim(),
-    						   request.getParameter("motDePasse").trim());
+    			
+    			   dao.ajouterParcours(code.trim(), libelle.trim());
+    					   //request.getParameter("code").trim(),request.getParameter("libelle").trim());
+    			}
+    		    else if ("prof".equals(type)) {
+    		    	String nom = request.getParameter("nom");
+    		    	String prenom = request.getParameter("prenom"); 
+    		    	String specialite = request.getParameter("specialite");
+    		    	String email = request.getParameter("email");
+    		    	String motDePasse = request.getParameter("motDePasse");
+    		    	if (nom == null || nom.trim().isEmpty() || email == null || email.trim().isEmpty() || motDePasse == null || motDePasse.trim().isEmpty()) {
+    		    		response.sendRedirect("admin-academique?err=Champs+obligatoires+manquants+pour+le+professeur");
+    		    		return;
+    		    	}
+    		    	
+    		    	
+    				        dao.ajouterProfesseurAvecCompte(nom.trim(),prenom != null ? prenom.trim() : "",specialite != null ? specialite.trim() : "",email.trim(),motDePasse.trim());
+    				           //request.getParameter("nom").trim(),
+    				           //request.getParameter("prenom").trim(),
+    						  // request.getParameter("specialite").trim(),
+    						   //request.getParameter("email").trim(),
+    						   //request.getParameter("motDePasse").trim());
     						} 
-    			             else if ("matiere".equals(type)) {
-    							dao.ajouterMatiere(request.getParameter("nom").trim(),
+    			 else if ("matiere".equals(type)) {
+    				 String nom = request.getParameter("nom");
+    				 if (nom == null || nom.trim().isEmpty()) {
+    					 response.sendRedirect("admin-academique?err=Le+nom+de+la+matiere+est+obligatoire");
+    					 return;
+    				 }
+    				 
+    				 String descParam = request.getParameter("description");
+    	             String description = (descParam != null) ? descParam.trim() : "";
+    				 
+    				 dao.ajouterMatiere(
+    						            nom.trim(),//request.getParameter("nom").trim(),
     									Integer.parseInt(request.getParameter("coefficient")),
     									Integer.parseInt(request.getParameter("semestre")),
-    									Integer.parseInt(request.getParameter("idParcours")), Integer.parseInt(request.getParameter("idProf")));
+    									Integer.parseInt(request.getParameter("idParcours")), 
+    									Integer.parseInt(request.getParameter("idProf")),
+    									description	
+    											);
     			             }
     		response.sendRedirect("admin-academique?msg=Enregistrement+reussi");
     	      }
+    	 catch (NumberFormatException e) {
+    		 response.sendRedirect("admin-academique?err=Valeurs+numeriques+invalides+(coefficient,+semestre+ou+selection)"); 
+    	 }
     	catch (SQLException e) {
-    		response.sendRedirect("admin-academique?err=Erreur+SQL+(code+ou+email+deja+existant)");
+    		String msgErreur = URLEncoder.encode("Erreur SQL : code ou email deja existant", StandardCharsets.UTF_8);
+    		response.sendRedirect("admin-academique?err=" + msgErreur);
+    		//response.sendRedirect("admin-academique?err=Erreur+SQL+(code+ou+email+deja+existant)");
 	     }
     
         }
+    
+    
+    private void chargerDonneesEtAfficher(HttpServletRequest request, HttpServletResponse response) throws SQLException,  MatiereException,ServletException, IOException {
+    	request.setAttribute("parcours", dao.listerParcours()); 
+    	request.setAttribute("professeurs", dao.listerProfesseurs());
+    	request.setAttribute("matieres", dao.listerToutesMatieres()); 
+    	request.getRequestDispatcher("admin-academique.jsp").forward(request, response);
+    }
 }
