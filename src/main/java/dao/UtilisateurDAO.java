@@ -29,4 +29,16 @@ public class UtilisateurDAO {
         }
         return null; // Identifiants incorrects
     }
+    
+    
+    public boolean changerMotDePasse(int idUtilisateur, String ancienMdp, String nouveauMdp) throws SQLException {
+             String sql = "UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ? AND mot_de_passe = ?";
+             try (Connection conn = ConnexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+             ps.setString(1, nouveauMdp);
+             ps.setInt(2, idUtilisateur);
+             ps.setString(3, ancienMdp);
+               return ps.executeUpdate() > 0;
+            }
+    }
 }
